@@ -1,0 +1,552 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.0.0-rc.4/css/tom-select.min.css" integrity="sha512-43fHB3GLgZfz8QXl1RPQ8O66oIgv3po9cJ5erMt1c4QISq9dYb195T3vr5ImnJPXuVroKcGBPXBFKETW8jrPNQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+                <script src="https://cdnjs.cloudflare.com/ajax/libs/tom-select/2.0.0-rc.4/js/tom-select.complete.js" integrity="sha512-jeF9CfnvzDiw9G9xiksVjxR2lib44Gnovvkv+3CgCG6NXCD4gqlA5nDAVW5WjpA+i+/zKsUWV5xNEbW1X/HH0Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+
+        
+<center>
+<h1></h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1></h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 800px;
+                 background-color: #222222;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+                <div id="select-menu" class="card-header">
+                    <div class="row no-gutters">
+                        <div class="col-10 pb-2">
+                            <select
+                            class="form-select"
+                            aria-label="Default select example"
+                            onchange="selectNode([value]);"
+                            id="select-node"
+                            placeholder="Select node..."
+                            >
+                                <option selected>Select a Node by ID</option>
+                                
+                                    <option value="Friction">Friction</option>
+                                
+                                    <option value="Force">Force</option>
+                                
+                                    <option value="Normal Force">Normal Force</option>
+                                
+                                    <option value="Static Friction">Static Friction</option>
+                                
+                                    <option value="Kinetic Friction">Kinetic Friction</option>
+                                
+                                    <option value="Amontons' Laws">Amontons' Laws</option>
+                                
+                                    <option value="Coefficient of Friction">Coefficient of Friction</option>
+                                
+                                    <option value="Surface Properties">Surface Properties</option>
+                                
+                                    <option value="Relative Motion">Relative Motion</option>
+                                
+                                    <option value="Mechanical Systems">Mechanical Systems</option>
+                                
+                                    <option value="Experimental Data">Experimental Data</option>
+                                
+                                    <option value="Theoretical Principles">Theoretical Principles</option>
+                                
+                                    <option value="Coulomb's Law">Coulomb's Law</option>
+                                
+                                    <option value="Lubrication">Lubrication</option>
+                                
+                                    <option value="Surface Roughness">Surface Roughness</option>
+                                
+                            </select>
+                        </div>
+                        <div class="col-2 pb-2">
+                            <button type="button" class="btn btn-primary btn-block" onclick="neighbourhoodHighlight({nodes: []});">Reset Selection</button>
+                        </div>
+                    </div>
+                </div>
+            
+            
+              <div id="filter-menu" class="card-header">
+                <div class="row no-gutters">
+                  <div class="col-3 pb-2">
+                    <select
+                            class="form-select"
+                            aria-label="Default select example"
+                            onchange="updateFilter(value, 'item')"
+                            id="select-item"
+                        >
+                        <option value="">Select a network item</option>
+                        <option value="edge">edge</option>
+                        <option value="node">node</option>
+                    </select>
+                  </div>
+                  <div class="col-3 pb-2">
+                    <select
+                            class="form-select"
+                            aria-label="Default select example"
+                            onchange="updateFilter(value, 'property')"
+                            id="select-property"
+                        >
+                        <option value="">Select a property...</option>
+                    </select>
+                  </div>
+                  <div class="col-3 pb-2">
+                    <select
+                            class="form-select"
+                            aria-label="Default select example"
+                            id="select-value"
+                        >
+                        <option value="">Select value(s)...</option>
+                    </select>
+                  </div>
+                  <div class="col-1 pb-2">
+                    <button type="button" class="btn btn-primary btn-block" onclick="highlightFilter(filter);">Filter</button>
+                  </div>
+                  <div class="col-2 pb-2">
+                    <button type="button" class="btn btn-primary btn-block" onclick="clearFilter(true)">Reset Selection</button>
+                  </div>
+                </div>
+              </div>
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+                  new TomSelect("#select-node",{
+                      create: false,
+                      sortField: {
+                          field: "text",
+                          direction: "asc"
+                      }
+                  });
+              
+
+              
+                  // explicitly using onItemAdd and this function as we need to save multiple values
+                  let updateValueFilter = function() {
+                      return function () {
+                      filter['value'].push(arguments[0])
+                      }
+                  }
+
+                  let valueControl = new TomSelect("#select-value",{
+                      maxItems: null,
+                      valueField: 'id',
+                      labelField: 'title',
+                      searchField: 'title',
+                      create: false,
+                      sortField: {
+                          field: "text",
+                          direction: "asc"
+                      },
+                      onItemAdd: updateValueFilter()
+                  });
+
+                  let addValues = function() {
+                      return function () {
+                          // clear the current value options and add the selected attribute values
+                          // tom-select handles duplicates
+                          let selectedProperty = arguments[0];
+                          valueControl.clear();
+                          valueControl.clearOptions();
+                          filter['value'] = []
+                          if (filter['item'] === 'node') {
+                              for (let each in allNodes) {
+                                  valueControl.addOption({
+                                      id:allNodes[each][selectedProperty],
+                                      title:allNodes[each][selectedProperty]
+                                  })
+                              }
+                          }
+                          else if (filter['item'] === 'edge') {
+                              for (let each in allEdges) {
+                                  valueControl.addOption({
+                                      id:allEdges[each][selectedProperty],
+                                      title:allEdges[each][selectedProperty]
+                                  })
+                              }
+                          }
+                      }
+                  };
+
+                  let propControl = new TomSelect("#select-property",{
+                      valueField: 'id',
+                      labelField: 'title',
+                      searchField: 'title',
+                      create: false,
+                      sortField: {
+                          field: "text",
+                          direction: "asc"
+                      },
+                      onItemAdd: addValues()
+                  });
+
+                  let addProperties = function() {
+                      return function () {
+                          // loops through the selected network item and adds the attributes to dropdown
+                          // tom-select handles duplicates
+                          clearFilter(false)
+                          if (arguments[0] === 'edge') {
+                              for (let each in allEdges) {
+                                  if (allEdges.hasOwnProperty(each)) {
+                                      for (let eachProp in allEdges[each]) {
+                                          if (allEdges[each].hasOwnProperty(eachProp)) {
+                                              propControl.addOption({id: eachProp, title: eachProp})
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                          else if (arguments[0] === 'node') {
+                              for (let each in allNodes) {
+                                  if (allNodes.hasOwnProperty(each)) {
+                                      for (let eachProp in allNodes[each]) {
+                                          if (allNodes[each].hasOwnProperty(eachProp)
+                                              && (eachProp !== 'hidden' && eachProp !== 'savedLabel'
+                                                  && eachProp !== 'hiddenLabel')) {
+                                              propControl.addOption({id: eachProp, title: eachProp})
+
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                  };
+
+                  let itemControl = new TomSelect("#select-item",{
+                      create: false,
+                      sortField:{
+                          field: "text",
+                          direction: "asc"
+                      },
+                      onItemAdd: addProperties()
+                  });
+
+                  function clearFilter(reset) {
+                      // utility function to clear all the selected filter options
+                      // if reset is set to true, the existing filter will be removed
+                      // else, only the dropdown options are cleared
+                      propControl.clear();
+                      propControl.clearOptions();
+                      valueControl.clear();
+                      valueControl.clearOptions();
+                      filter = {
+                          item : '',
+                          property : '',
+                          value : []
+                      }
+                      if (reset) {
+                          itemControl.clear();
+                          filterHighlight({nodes: []})
+                      }
+                  }
+
+                  function updateFilter(value, key) {
+                      // key could be 'item' or 'property' and value is as selected in dropdown
+                      filter[key] = value
+                  }
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Friction", "label": "Friction", "shape": "dot", "size": 15, "title": "Friction"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Force", "label": "Force", "shape": "dot", "size": 15, "title": "Force"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Normal Force", "label": "Normal Force", "shape": "dot", "size": 15, "title": "Normal Force"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Static Friction", "label": "Static Friction", "shape": "dot", "size": 15, "title": "Static Friction"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Kinetic Friction", "label": "Kinetic Friction", "shape": "dot", "size": 15, "title": "Kinetic Friction"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Amontons\u0027 Laws", "label": "Amontons\u0027 Laws", "shape": "dot", "size": 15, "title": "Amontons\u0027 Laws"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Coefficient of Friction", "label": "Coefficient of Friction", "shape": "dot", "size": 15, "title": "Coefficient of Friction"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Surface Properties", "label": "Surface Properties", "shape": "dot", "size": 15, "title": "Surface Properties"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Relative Motion", "label": "Relative Motion", "shape": "dot", "size": 15, "title": "Relative Motion"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Mechanical Systems", "label": "Mechanical Systems", "shape": "dot", "size": 15, "title": "Mechanical Systems"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Experimental Data", "label": "Experimental Data", "shape": "dot", "size": 15, "title": "Experimental Data"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Theoretical Principles", "label": "Theoretical Principles", "shape": "dot", "size": 15, "title": "Theoretical Principles"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Coulomb\u0027s Law", "label": "Coulomb\u0027s Law", "shape": "dot", "size": 15, "title": "Coulomb\u0027s Law"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Lubrication", "label": "Lubrication", "shape": "dot", "size": 15, "title": "Lubrication"}, {"color": {"background": "#81C784", "border": "#4CAF50"}, "font": {"color": "white"}, "id": "Surface Roughness", "label": "Surface Roughness", "shape": "dot", "size": 15, "title": "Surface Roughness"}]);
+                  edges = new vis.DataSet([{"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "is a type of resistive", "title": "Friction is a type of resistive Force", "to": "Force"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "proportional to", "title": "Friction proportional to Normal Force", "to": "Normal Force"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "dependent on", "title": "Friction dependent on Surface Properties", "to": "Surface Properties"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "opposes", "title": "Friction opposes Relative Motion", "to": "Relative Motion"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "plays a crucial role in", "title": "Friction plays a crucial role in Mechanical Systems", "to": "Mechanical Systems"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Static Friction", "label": "is a type of", "title": "Static Friction is a type of Friction", "to": "Friction"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Kinetic Friction", "label": "is a type of", "title": "Kinetic Friction is a type of Friction", "to": "Friction"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Amontons\u0027 Laws", "label": "governs", "title": "Amontons\u0027 Laws governs Friction", "to": "Friction"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Coefficient of Friction", "label": "determines magnitude of", "title": "Coefficient of Friction determines magnitude of Friction", "to": "Friction"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Force", "label": "influences", "title": "Force influences Friction", "to": "Friction"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Experimental Data", "label": "validates", "title": "Experimental Data validates Theoretical Principles", "to": "Theoretical Principles"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Coulomb\u0027s Law", "label": "relates static and kinetic", "title": "Coulomb\u0027s Law relates static and kinetic Friction", "to": "Friction"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "reduced by", "title": "Friction reduced by Lubrication", "to": "Lubrication"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Friction", "label": "influenced by", "title": "Friction influenced by Surface Roughness", "to": "Surface Roughness"}, {"arrows": "to", "color": "#888888", "font": {"color": "#D3D3D3", "size": 10, "strokeWidth": 0}, "from": "Static Friction", "label": "adjusts to applied", "title": "Static Friction adjusts to applied Force", "to": "Force"}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {"nodes": {"font": {"size": 14, "face": "Tahoma", "color": "#FFFFFF"}, "borderWidthSelected": 3}, "edges": {"width": 1, "smooth": {"type": "dynamic"}, "font": {"align": "middle"}}, "interaction": {"hover": true, "navigationButtons": true, "keyboard": {"enabled": true}, "tooltipDelay": 200}, "physics": {"enabled": true, "barnesHut": {"gravitationalConstant": -2000, "centralGravity": 0.1, "springLength": 150, "springConstant": 0.02, "damping": 0.09, "avoidOverlap": 0.1}, "maxVelocity": 50, "minVelocity": 0.5, "solver": "barnesHut", "timestep": 0.5, "stabilization": {"enabled": true, "iterations": 1000, "updateInterval": 25, "onlyDynamicEdges": false, "fit": true}}, "layout": {"hierarchical": false}};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+                    network.on("selectNode", neighbourhoodHighlight);
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>

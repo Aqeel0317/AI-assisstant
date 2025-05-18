@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multimodal Research Assistant</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .upload-box { transition: all 0.3s ease; }
+        .upload-box:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .job-link { transition: background-color 0.2s ease; }
+        .job-link:hover { background-color: #e0f2fe; /* light sky blue */ }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col items-center pt-8 sm:pt-16 px-4">
+
+    <div class="bg-white p-8 sm:p-12 rounded-xl shadow-2xl w-full max-w-2xl">
+        <header class="text-center mb-10">
+            <svg class="w-16 h-16 text-sky-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v11.494m0 0A8.001 8.001 0 004 9.753a8.001 8.001 0 008 8.001zm0 0A8.001 8.001 0 0120 9.753a8.001 8.001 0 01-8 8.001zm0-11.494A3.75 3.75 0 008.25 10.5a3.75 3.75 0 003.75-3.75zm0 0A3.75 3.75 0 0115.75 10.5a3.75 3.75 0 01-3.75-3.75z"></path></svg>
+            <h1 class="text-4xl font-bold text-sky-700">Research Assistant</h1>
+            <p class="text-slate-600 mt-2">Upload your PDF research papers for multimodal analysis.</p>
+        </header>
+
+        <section class="mb-10">
+            <h2 class="text-2xl font-semibold text-slate-700 mb-4">Upload Paper</h2>
+            <form action="{{ url_for('upload_paper_route') }}" method="post" enctype="multipart/form-data" class="upload-box bg-slate-50 p-6 rounded-lg border border-slate-200 shadow-sm">
+                <div class="mb-4">
+                    <label for="file-upload" class="block text-sm font-medium text-slate-700 mb-1">Choose PDF file</label>
+                    <input type="file" name="file" id="file-upload" accept=".pdf" required
+                           class="block w-full text-sm text-slate-500
+                                  file:mr-4 file:py-2 file:px-4
+                                  file:rounded-md file:border-0
+                                  file:text-sm file:font-semibold
+                                  file:bg-sky-50 file:text-sky-700
+                                  hover:file:bg-sky-100 cursor-pointer border rounded-md">
+                </div>
+                <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-3 px-4 rounded-md shadow-md focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-opacity-50 transition duration-150 ease-in-out">
+                    Upload and Process
+                </button>
+            </form>
+        </section>
+
+        {% if recent_jobs %}
+        <section class="mb-10">
+            <h2 class="text-2xl font-semibold text-slate-700 mb-4">Recent Jobs</h2>
+            <div class="space-y-3">
+                {% for job_id, job_details in recent_jobs|reverse %}
+                    <a href="{{ url_for('job_status_page', job_id=job_id) }}" class="job-link block bg-white p-4 rounded-lg border border-slate-200 shadow-sm hover:shadow-md">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium text-sky-700">Job ID: <span class="text-sm font-normal text-slate-600">{{ job_id[:8] }}...</span></p>
+                                <p class="text-xs text-slate-500">File: {{ job_details.original_filename|truncate(30) }}</p>
+                            </div>
+                            <span class="text-xs px-2 py-1 rounded-full
+                                {% if job_details.status == 'COMPLETED' %} bg-green-100 text-green-700
+                                {% elif job_details.status == 'PROCESSING' %} bg-yellow-100 text-yellow-700
+                                {% elif job_details.status == 'PENDING' %} bg-blue-100 text-blue-700
+                                {% else %} bg-red-100 text-red-700 {% endif %}">
+                                {{ job_details.status }}
+                            </span>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section>
+            <h2 class="text-2xl font-semibold text-slate-700 mb-4">API Endpoints</h2>
+            <div class="bg-slate-800 text-slate-200 p-6 rounded-lg text-sm overflow-x-auto">
+                <pre><code>POST   /upload                     (Web UI upload, redirects to job status page)
+GET    /job/&lt;job_id&gt;               (Web UI for job status)
+GET    /job/&lt;job_id&gt;/results       (Web UI for full analysis results)
+
+GET    /api/job/&lt;job_id&gt;/status   (JSON status)
+GET    /api/job/&lt;job_id&gt;/results_json (JSON results)
+POST   /api/job/&lt;job_id&gt;/query    (JSON Q&A: {"question": "..."})
+GET    /outputs/&lt;job_id&gt;/&lt;filename&gt; (Serves images, concept_map.html)</code></pre>
+            </div>
+        </section>
+
+        <footer class="text-center text-sm text-slate-500 mt-12 py-4 border-t border-slate-200">
+            Multimodal Research Assistant &copy; 2024-2025
+        </footer>
+    </div>
+</body>
+</html>

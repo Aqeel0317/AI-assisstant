@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results - {{ job_id[:8] }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .result-section { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e5e7eb; }
+        .result-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0;}
+        .result-section h2 { font-size: 1.75rem; font-weight: 600; color: #1e3a8a; /* darker sky blue */ margin-bottom: 1rem; }
+        .result-section h3 { font-size: 1.25rem; font-weight: 600; color: #1d4ed8; /* sky blue */ margin-bottom: 0.75rem; }
+        .result-section p, .result-section li { color: #374151; line-height: 1.6; }
+        .result-section ul { list-style-position: inside; padding-left: 0.5rem; }
+        .code-block { background-color: #1f2937; color: #d1d5db; padding: 1rem; border-radius: 0.5rem; overflow-x: auto; font-family: 'Courier New', Courier, monospace; font-size: 0.875rem; margin-top:0.5rem;}
+        .image-caption-item img { max-width: 100%; height: auto; border-radius: 0.375rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 0.5rem;}
+        .concept-map-container { border: 1px solid #d1d5db; border-radius: 0.5rem; overflow: hidden; min-height: 600px; }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen py-8 sm:py-12 px-4">
+
+    <div class="bg-white p-8 sm:p-12 rounded-xl shadow-2xl w-full max-w-4xl mx-auto">
+        <header class="text-center mb-10 pb-6 border-b border-slate-200">
+            <h1 class="text-4xl font-bold text-sky-700">Analysis Results</h1>
+            <p class="text-slate-600 mt-2">Job ID: <span class="font-semibold">{{ job_id }}</span></p>
+            <p class="text-sm text-slate-500 mt-1">File: {{ job.original_filename }}</p>
+            <a href="{{ url_for('index_page') }}" class="inline-block text-sky-600 hover:text-sky-800 text-sm mt-6 bg-sky-100 hover:bg-sky-200 px-4 py-2 rounded-md transition">&larr; Back to Upload</a>
+
+        </header>
+
+        <section class="result-section">
+            <h2>Summary</h2>
+            <p>{{ results_data.summary | replace('\n', '<br>') | safe if results_data.summary else 'Summary not available.' }}</p>
+        </section>
+
+        <section class="result-section">
+            <h2>Key Information</h2>
+            {% if key_information and not key_information.error %}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4">
+                    <div><h3>Title:</h3><p>{{ key_information.title | default('N/A') }}</p></div>
+                    <div><h3>Objective:</h3><p>{{ key_information.objective | default('N/A') }}</p></div>
+                </div>
+                <div class="mt-4"><h3>Authors:</h3>
+                    {% if key_information.authors %}
+                        <ul>{% for author in key_information.authors %}<li>{{ author }}</li>{% endfor %}</ul>
+                    {% else %} <p>N/A</p> {% endif %}
+                </div>
+                <div class="mt-4"><h3>Methodology Summary:</h3><p>{{ key_information.methodology_summary | default('N/A') | replace('\n', '<br>') | safe }}</p></div>
+                
+                <h3 class="mt-6">Key Findings:</h3>
+                {% if key_information.key_findings %}
+                    <ul>{% for finding in key_information.key_findings %}<li>{{ finding }}</li>{% endfor %}</ul>
+                {% else %} <p>N/A</p> {% endif %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 mt-6">
+                    <div><h3>Datasets Used:</h3>
+                        {% if key_information.datasets_used %}
+                            <ul>{% for dataset in key_information.datasets_used %}<li>{{ dataset }}</li>{% endfor %}</ul>
+                        {% else %} <p>N/A</p> {% endif %}
+                    </div>
+                    <div><h3>Tools/Software:</h3>
+                        {% if key_information.tools_software %}
+                            <ul>{% for tool in key_information.tools_software %}<li>{{ tool }}</li>{% endfor %}</ul>
+                        {% else %} <p>N/A</p> {% endif %}
+                    </div>
+                </div>
+
+                <h3 class="mt-6">Limitations:</h3>
+                {% if key_information.limitations %}
+                    <ul>{% for limitation in key_information.limitations %}<li>{{ limitation }}</li>{% endfor %}</ul>
+                {% else %} <p>N/A</p> {% endif %}
+
+                <h3 class="mt-6">Future Work Suggestions:</h3>
+                {% if key_information.future_work_suggestions %}
+                    <ul>{% for suggestion in key_information.future_work_suggestions %}<li>{{ suggestion }}</li>{% endfor %}</ul>
+                {% else %} <p>N/A</p> {% endif %}
+            {% elif key_information.error %}
+                <p class="text-red-600">Could not extract key information: {{ key_information.error }}</p>
+                {% if key_information.raw_response %}
+                    <p class="mt-2 text-sm text-slate-500">Raw AI Response:</p>
+                    <div class="code-block">{{ key_information.raw_response }}</div>
+                {% endif %}
+            {% else %}
+                <p>Key information not available.</p>
+            {% endif %}
+        </section>
+
+        <section class="result-section">
+            <h2>Research Insights & Implications</h2>
+            <p>{{ results_data.research_insights | replace('\n', '<br>') | safe if results_data.research_insights else 'Insights not available.' }}</p>
+        </section>
+
+        <section class="result-section">
+            <h2>Novel Hypotheses Suggestions</h2>
+            <p>{{ results_data.hypotheses_suggestions | replace('\n', '<br>') | safe if results_data.hypotheses_suggestions else 'Hypotheses not available.' }}</p>
+        </section>
+
+        {% if results_data.image_captions %}
+        <section class="result-section">
+            <h2>Extracted Images & Captions</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% for fig_key, data in results_data.image_captions.items() %}
+                <div class="image-caption-item bg-slate-50 p-4 rounded-lg border border-slate-200">
+                    <h3 class="capitalize mb-2">{{ fig_key.replace('_', ' ') }}</h3>
+                    <img src="{{ data.web_path }}" alt="{{ data.caption | default('Extracted image ' + fig_key) }}" class="mb-2">
+                    <p class="text-sm text-slate-600"><strong>Caption:</strong> {{ data.caption | default('N/A') }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        
+        <section class="result-section">
+            <h2>Concept Map</h2>
+            {% if results_data.concept_map_html_path and results_data.concept_map_status == 'Completed' %}
+                <div class="concept-map-container">
+                    <iframe src="{{ results_data.concept_map_html_path }}" width="100%" height="700px" style="border:none;"></iframe>
+                </div>
+            {% elif results_data.concept_map_status and results_data.concept_map_status != 'Completed' %}
+                 <p class="text-amber-700">Concept map generation issue: {{ results_data.concept_map_status }}</p>
+                 {% if results_data.concept_map_html_path %}
+                    <p class="text-sm">A placeholder or error map might be available <a href="{{ results_data.concept_map_html_path }}" target="_blank" class="text-sky-600 hover:underline">here</a>.</p>
+                 {% endif %}
+            {% else %}
+                <p>Concept map not available or generation failed.</p>
+            {% endif %}
+        </section>
+
+        <section class="result-section">
+            <h2>Raw Extracted Data (JSON)</h2>
+            <details>
+                <summary class="cursor-pointer text-sky-600 hover:underline">Click to view raw JSON output</summary>
+                <div class="code-block">
+                    <pre>{{ results_data | tojson(indent=2) }}</pre>
+                </div>
+            </details>
+        </section>
+
+        <footer class="text-center text-sm text-slate-500 mt-12 py-4">
+             <a href="{{ url_for('index_page') }}" class="text-sky-600 hover:text-sky-800">&larr; Process Another Paper</a>
+        </footer>
+    </div>
+
+</body>
+</html>
